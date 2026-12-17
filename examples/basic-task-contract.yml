@@ -1,0 +1,42 @@
+﻿task:
+  id: "example-001"
+  objective: "Add a bounded feature to a project"
+  constraints:
+    - "Preserve existing behavior"
+    - "Do not modify files outside the approved scope"
+  acceptance_criteria:
+    - id: AC-01
+      description: "The feature works for the documented input"
+      status: pending
+      evidence: []
+  context_map:
+    used: true
+    source: "host-provided repository map"
+    relevant_components: []
+    limitations: []
+  preflight:
+    checked: true
+    adapter: "host lifecycle adapter"
+    findings: []
+  work_plan:
+    - id: WP-01
+      owner: "worker_role"
+      dependencies: []
+      scope: "src/feature"
+      status: pending
+      evidence: []
+  integration_gate:
+    status: pending
+    findings: []
+  final_analysis:
+    status: pending
+    evidence: []
+  architecture_review:
+    decision: pending
+    findings: []
+  loop_guard:
+    repair_rounds_used: 0
+    final_analyzer_calls: 0
+    architecture_review_calls: 0
+    full_suite_runs: 0
+  final_status: in_progress
