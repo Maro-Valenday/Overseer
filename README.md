@@ -1,4 +1,9 @@
-﻿# Overseer
+## ❤️ Support Me
+
+- 💜 [Support on Boosty](https://boosty.to/n1cklann_st)
+- 💛 [Donate via DonationAlerts](https://www.donationalerts.com/r/n1cklann)
+ 
+ # Overseer
 
 Overseer is a reusable, policy-driven coordination pack for AI-agent work. It gives one coordinating agent a clear lifecycle, task contract, worker boundaries, evidence rules, and independent closing reviews.
 
