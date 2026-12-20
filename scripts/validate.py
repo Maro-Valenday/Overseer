@@ -59,6 +59,20 @@ def main() -> int:
     native_ids = set(native_files)
     duplicate_ids = set(duplicate_files)
 
+    required_core_roles = {
+        "overseer",
+        "overseer_no_orchestrator",
+        "overseer_no_orchestrator_looper",
+        "looper",
+        "final_analyzer",
+        "architecture_reviewer",
+    }
+    missing_core_roles = sorted(required_core_roles - canonical_ids)
+    if missing_core_roles:
+        fail(errors, f"required execution/review roles missing: {missing_core_roles}")
+    else:
+        print("[PASS] all three primary modes and required review roles are present")
+
     if canonical_ids == native_ids:
         print(f"[PASS] role set: {len(canonical_ids)} Markdown roles match native TOML roles")
     else:
@@ -95,6 +109,34 @@ def main() -> int:
             if normalize_body(duplicate_text) != normalize_body(md_text):
                 fail(errors, f"canonical and duplicate Markdown differ for {name}")
 
+    mode_contracts = {
+        "overseer": ["# LOOPER REVIEW", "CONTINUE", "REWORK", "COMPLETE"],
+        "overseer_no_orchestrator": [
+            "# MODE CONTRACT",
+            "# INTERNAL FINALIZATION AUDIT",
+            "# INTERNAL ARCHITECTURE REVIEW",
+            "Do not launch",
+        ],
+        "overseer_no_orchestrator_looper": [
+            "# MODE CONTRACT",
+            "# INTERNAL FINALIZATION AUDIT",
+            "# INTERNAL ARCHITECTURE REVIEW",
+            "# INTERNAL LOOPER PHASE",
+            "CONTINUE",
+            "REWORK",
+            "COMPLETE",
+        ],
+        "looper": ["# INPUTS", "# DECISION", "CONTINUE", "REWORK", "COMPLETE"],
+    }
+    for name, markers in mode_contracts.items():
+        path = canonical_files.get(name)
+        if path is None:
+            continue
+        body = markdown_body(path.read_text(encoding="utf-8"))
+        missing_markers = [marker for marker in markers if marker.lower() not in body.lower()]
+        if missing_markers:
+            fail(errors, f"{path.relative_to(ROOT)} is missing mode contract markers: {missing_markers}")
+
     if not errors:
         print("[PASS] all TOML files parse and all role identity/prompt checks pass")
 
@@ -104,6 +146,7 @@ def main() -> int:
         "CONTRIBUTING.md",
         "CHANGELOG.md",
         "docs/ARCHITECTURE.md",
+        "docs/EXECUTION_MODES.md",
         "docs/INSTALLATION.md",
         "docs/AGENT_AUTHORING.md",
         "docs/INTEGRATIONS.md",
