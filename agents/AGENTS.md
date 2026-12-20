@@ -30,13 +30,23 @@ The fixed role allowlist is:
 
 For an ID in this list, the canonical prompt is `agents/<role_id>.md`, native Codex definition is `.codex/agents/<role_id>.toml`, and discovery copy is `.codex/agents/<role_id>.md`. Reject unknown IDs and path traversal.
 
-## Overseer Loop contract
+## Task Contract and adapters
+
+The active primary role keeps one Task Contract with the original objective, constraints, stable acceptance criteria, evidence, selected execution mode, context-map findings, preflight result, work plan, Integration Gate, finalization, architecture review, Looper review where applicable, loop counters, and final status. Do not silently change acceptance criteria.
+
+Use a Code Base Map adapter before decomposing code or architecture work when one is available. Record its interface, freshness, and limitations. Use a lifecycle adapter for classification, planning, execution, verification, recovery, and cancellation when available. If an adapter is unavailable, record `UNAVAILABLE` and use the documented manual fallback; never fabricate a receipt or runtime event.
+
+## Overseer Loop quality gates
 
 The multi-agent `overseer` owns the Task Contract, decomposition, worker assignments, Integration Gate, recovery, follow-up tasks, and final status. Its quality path is:
 
 `OVERSEER -> WORKERS -> INTEGRATION GATE -> FINAL_ANALYZER -> ARCHITECTURE_REVIEWER -> LOOPER`
 
 `final_analyzer` is read-only and returns PASS or NO PASS. `architecture_reviewer` runs only after a current PASS and returns CLOSE, ADVISORY, or ACTION_REQUIRED. `looper` runs after the architecture review and returns CONTINUE, REWORK, or COMPLETE. Looper cannot edit, dispatch workers, or change the goal. Overseer owns every follow-up task.
+
+## Single-agent boundaries
+
+The two no-orchestrator roles must not launch workers or reviewers. Their finalization, architecture-review, and (where applicable) Looper phases are internal self-reviews. They must not be represented as independent approval.
 
 ## Evidence discipline
 
