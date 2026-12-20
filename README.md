@@ -1,59 +1,53 @@
-## ❤️ Support Me
+# Overseer
 
-- 💜 [Support on Boosty](https://boosty.to/n1cklann_st)
-- 💛 [Donate via DonationAlerts](https://www.donationalerts.com/r/n1cklann)
- 
- # Overseer
+Overseer is a reusable, provider-neutral instruction and configuration pack for agent-driven work. It offers three selectable execution modes with different trade-offs between delegation, independent review, and single-agent autonomy.
 
-Overseer is a reusable, policy-driven coordination pack for AI-agent work. It gives one coordinating agent a clear lifecycle, task contract, worker boundaries, evidence rules, and independent closing reviews.
+The repository contains Markdown role profiles in `agents/`, native Codex definitions and discovery copies in `.codex/agents/`, guidance in `docs/`, task-contract examples in `examples/`, and a dependency-free static validator in `scripts/validate.py`.
 
-The repository contains:
+Overseer is an instruction and configuration pack. It does not ship an executable agent runner, model gateway, memory database, or service. The host platform must load roles and provide tools and agent execution.
 
-- Markdown role profiles in agents/.
-- Native Codex role definitions in .codex/agents/.
-- Architecture and integration guidance in docs/.
-- Small task-contract and adapter examples in examples/.
-- A provider-neutral design that can be connected to a project's own runner, memory, map, or lifecycle service.
+## Execution modes
 
-Overseer is intentionally an instruction and configuration pack. It does not ship an executable agent runner, model gateway, memory database, or service.
+Choose exactly one primary role for a task:
 
-## Coordination model
+| Mode | Primary role | Execution model | Closing path |
+| --- | --- | --- | --- |
+| **No Orchestrator** | `overseer_no_orchestrator` | One Overseer does implementation, verification, finalization, and architecture review. No worker agents. | Internal finalization audit → internal architecture review |
+| **Overseer Loop** | `overseer` | Overseer coordinates specialist workers and integrates their results. | Final Analyzer → Architecture Reviewer → separate Looper worker |
+| **Overseer No Orchestrator Looper** | `overseer_no_orchestrator_looper` | One Overseer performs all work and runs the Looper decision logic itself. No worker agents. | Internal finalization audit → internal architecture review → internal Looper phase |
 
-The coordinator owns decomposition, dependency ordering, worker prompts, recovery, and the integration gate.
+The two single-agent modes perform distinct finalization and architecture-review passes, but those passes are **not independent reviewers**. Their reports must say so. Use Overseer Loop when independent review agents and delegated specialist work are important.
 
-~~~
-RECEIVED -> CLASSIFIED -> PLANNED -> RUNNING -> VERIFYING -> COMPLETED
-                              |          |          |
-                              +-> BLOCKED / FAILED / ESCALATED / CANCELLED
-~~~
+### Looper decisions
 
-A completed task requires the following evidence chain:
+The separate `looper` role is used only by Overseer Loop. It receives the original user request, the Overseer report, current final-analysis evidence, and the architecture-review report.
 
-~~~
-Overseer -> Workers -> Integration Gate -> Final Analyzer -> Architecture Reviewer
-~~~
+- `CONTINUE` — propose one bounded, useful, in-scope task.
+- `REWORK` — identify exactly what Overseer missed or what must be corrected.
+- `COMPLETE` — confirm all required work is evidenced and no useful in-scope work remains.
 
-final_analyzer independently compares the original request, the coordinator report, and the actual work product. It returns PASS or NO PASS. A NO PASS requires bounded rework and another review. After a current PASS, architecture_reviewer checks integration and closure and returns CLOSE, ADVISORY, or ACTION_REQUIRED.
+Looper is read-only. It does not implement, dispatch workers, change the goal, or invent optional work to keep the loop alive. Overseer owns all follow-up work. Each new work cycle requires fresh integration and closing reviews.
 
-Loop guards keep the process finite: two repair rounds, three final-analyzer calls, three architecture-review calls, and two full-suite runs by default.
+All modes use finite repair and verification budgets. An exhausted budget produces a truthful `BLOCKED` result, never a fabricated completion.
 
 ## Quick start with Codex
 
-1. Copy agents/ and .codex/agents/ into the trusted project where you want the roles available.
-2. Keep the matching Markdown profile and native TOML definition for every role.
-3. Start work with the overseer role and provide the full user request.
-4. Give workers a bounded file scope and acceptance criteria.
-5. Run the integration gate, then dispatch final_analyzer, followed by architecture_reviewer after PASS.
+1. Copy `agents/` and `.codex/agents/` into the trusted project where roles should be available.
+2. Keep the canonical Markdown role, its Codex discovery copy, and its native TOML definition synchronized.
+3. Select exactly one primary role: `overseer_no_orchestrator`, `overseer`, or `overseer_no_orchestrator_looper`.
+4. For Overseer Loop, ensure `looper`, `final_analyzer`, `architecture_reviewer`, and the selected specialist roles are available.
+5. Start a new session and provide the complete user request.
+6. Verify real role loading and tool execution in the target client before relying on the setup.
 
-See [Installation](docs/INSTALLATION.md), [Architecture](docs/ARCHITECTURE.md), [Agent authoring](docs/AGENT_AUTHORING.md), and [Provenance](docs/PROVENANCE.md).
+See [Execution modes](docs/EXECUTION_MODES.md), [Installation](docs/INSTALLATION.md), [Architecture](docs/ARCHITECTURE.md), and [Agent authoring](docs/AGENT_AUTHORING.md).
 
 ## Other platforms
 
-The files are plain Markdown plus TOML and can be adapted to other agent platforms. OpenCode compatibility has not been runtime-tested by this project; use the platform's own adapter and verify the complete session, worker, permission, and execution path before relying on it. Optional integrations are described in [Integrations](docs/INTEGRATIONS.md).
+The files are plain Markdown plus TOML and can be adapted to other agent platforms. OpenCode compatibility has not been runtime-tested by this project. Use the platform's own adapter and verify the complete session, worker, permission, and execution path before claiming compatibility.
 
 ## Contributing
 
-Read [CONTRIBUTING.md](CONTRIBUTING.md). Changes to a core role must keep the Markdown and native TOML definitions aligned and must include evidence for the acceptance behavior they affect.
+Read [CONTRIBUTING.md](CONTRIBUTING.md). Changes to a core role must keep the Markdown source, Codex discovery copy, and native TOML definition aligned. Run `python scripts/validate.py` before submitting changes.
 
 ## License
 
