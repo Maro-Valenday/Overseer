@@ -1,59 +1,61 @@
-﻿# Architecture
+# Architecture
 
 ## Scope
 
-Overseer is a coordination contract implemented through role instructions and native agent definitions. The repository does not include a daemon or a hidden dispatcher. A host platform is responsible for starting agents and providing tools.
+Overseer is an instruction and configuration pack made of role prompts and native agent definitions. The host platform starts agents and provides tools. The repository does not include a daemon or hidden dispatcher.
 
-## Roles and boundaries
+## Execution modes
 
-overseer is the only managing role. It:
+Exactly one primary role is selected for each task:
 
-1. reads the request and defines a Task Contract;
-2. classifies risk and complexity;
-3. obtains project context through a host-provided map or repository inspection;
-4. decomposes work into independent packages with explicit ownership;
-5. assigns workers and tracks dependencies;
-6. integrates results and runs the Integration Gate;
-7. invokes the independent closing roles.
+| Mode | Primary role | Work execution | Closing reviews |
+| --- | --- | --- | --- |
+| No Orchestrator | `overseer_no_orchestrator` | One agent performs planning, implementation, integration, and verification. No delegation. | Internal finalization audit, then internal architecture review. Not independent. |
+| Overseer Loop | `overseer` | Coordinator delegates scoped work to specialist workers and owns integration. | Independent Final Analyzer → Architecture Reviewer → read-only Looper. |
+| Overseer No Orchestrator Looper | `overseer_no_orchestrator_looper` | One agent performs all work and all decision phases. No delegation. | Internal finalization audit → internal architecture review → internal Looper decision. Not independent. |
 
-Workers execute only their assigned scopes. final_analyzer and architecture_reviewer are read-only and never launch other agents.
+The three primary roles are alternatives. They must not be launched from one another.
+
+## Overseer Loop role boundaries
+
+The `overseer` coordinator owns the Task Contract, classification, dependency ordering, worker prompts, integration, retries, recovery, follow-up tasks, and final status. Workers execute only assigned scopes. `final_analyzer` independently checks the original request, report, and actual work product and returns PASS or NO PASS. `architecture_reviewer` runs only after a current PASS and returns CLOSE, ADVISORY, or ACTION_REQUIRED.
+
+After those reviews, the separate read-only `looper` receives the original user request, Overseer report, final-analysis evidence, architecture-review report, and current work-product evidence. It returns:
+- CONTINUE: propose a bounded next task grounded in the user's scope.
+- REWORK: identify exactly what was missed or must be corrected.
+- COMPLETE: all mandatory work is evidenced and no useful in-scope work remains.
+
+Looper does not implement, dispatch agents, or change the goal. Overseer owns every follow-up task. Every material change requires fresh integration and closing reviews. Optional advisory work outside scope does not block completion.
+
+## Single-agent role boundaries
+
+Both single-agent modes prohibit all subagent delegation. The same agent performs implementation and closing phases. No Orchestrator runs a finalization audit and architecture review. No Orchestrator Looper adds a Looper decision phase that compares the original request, its work report, and its architecture-review report.
+
+These phases must be explicit and evidence-based, but they are self-reviews, not independent reviewer results. Reports must say so and must not imitate external approval.
 
 ## Task Contract
 
-A contract stays in the coordinator's active context. It records:
-
-- objective and constraints;
+A single task record remains active throughout the lifecycle. It records:
+- original objective and constraints;
+- selected execution mode;
 - stable acceptance criteria and evidence;
-- context-map source and limitations;
-- preflight result from the host lifecycle adapter;
-- work packages, owners, dependencies, and status;
+- relevant project context and adapter limitations;
+- work packages and owners (or self-owned execution);
 - Integration Gate findings;
-- final analysis and architecture review;
-- loop-guard counters and final status.
+- finalization and architecture-review decisions;
+- Looper decisions, proposed next tasks, and loop counters;
+- final status.
 
-The contract can be represented as YAML, JSON, or host-native state. The example in examples/basic-task-contract.yml is illustrative.
+The contract may be represented as YAML, JSON, or host-native state. The example in `examples/basic-task-contract.yml` is illustrative.
 
-## Lifecycle
+## Lifecycle and loop control
 
-The normal path is:
+The normal lifecycle is RECEIVED → CLASSIFIED → PLANNED → RUNNING → VERIFYING → COMPLETED. BLOCKED records a missing dependency or evidence; FAILED records an execution failure; ESCALATED requests human intervention; CANCELLED records an explicit stop.
 
-RECEIVED -> CLASSIFIED -> PLANNED -> RUNNING -> VERIFYING -> COMPLETED
-
-BLOCKED records a missing dependency or evidence. FAILED records an execution failure. ESCALATED requests human or higher-level intervention. CANCELLED records an explicit stop. These states are terminal for the current attempt unless the host creates a bounded recovery transition.
+Default budgets are two repair rounds and two full-suite runs. Overseer Loop and the single-agent Looper mode allow at most three Looper work cycles. Do not repeat unchanged checks or create new task identities to evade a limit. Exhaustion produces BLOCKED with remaining work and evidence.
 
 ## Evidence and closure
 
-The Integration Gate checks scope ownership, interfaces, registration, tests, and the absence of incomplete stubs. It must run before every final analysis.
+The Integration Gate checks ownership, interfaces, registration, tests, and incomplete stubs before closing review. A review applies only to the exact state it inspected. Material changes invalidate earlier verdicts.
 
-The final analyzer audits the exact current state and returns only PASS or NO PASS. Any material change invalidates an earlier result. Architecture review is allowed only after a current PASS and may close the task, record non-blocking advice, or request targeted rework.
-
-## Loop guard
-
-Default limits are finite and configurable by the host:
-
-- 2 repair rounds;
-- 3 final-analyzer calls;
-- 3 architecture-review calls;
-- 2 full test-suite runs.
-
-Do not repeat an unchanged check. When a limit is exhausted, record BLOCKED with the evidence and stop the cycle.
+Prompts, config files, and provider inference do not prove real client execution. The host platform and actual runtime path must be checked separately.
