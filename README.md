@@ -1,3 +1,8 @@
+## ❤️ Support Me
+
+- 💜 [Support on Boosty](https://boosty.to/n1cklann_st)
+- 💛 [Donate via DonationAlerts](https://www.donationalerts.com/r/n1cklann)
+
 # Overseer
 
 Overseer is a reusable, provider-neutral instruction and configuration pack for agent-driven work. It offers three selectable execution modes with different trade-offs between delegation, independent review, and single-agent autonomy.
@@ -39,11 +44,11 @@ All modes use finite repair and verification budgets. An exhausted budget produc
 5. Start a new session and provide the complete user request.
 6. Verify real role loading and tool execution in the target client before relying on the setup.
 
-See [Execution modes](docs/EXECUTION_MODES.md), [Installation](docs/INSTALLATION.md), [Architecture](docs/ARCHITECTURE.md), and [Agent authoring](docs/AGENT_AUTHORING.md).
+See [Execution modes](docs/EXECUTION_MODES.md), [Installation](docs/INSTALLATION.md), [Architecture](docs/ARCHITECTURE.md), [Agent authoring](docs/AGENT_AUTHORING.md), and [Provenance](docs/PROVENANCE.md).
 
 ## Other platforms
 
-The files are plain Markdown plus TOML and can be adapted to other agent platforms. OpenCode compatibility has not been runtime-tested by this project. Use the platform's own adapter and verify the complete session, worker, permission, and execution path before claiming compatibility.
+The files are plain Markdown plus TOML and can be adapted to other agent platforms. OpenCode compatibility has not been runtime-tested by this project. Use the platform's own adapter and verify the complete session, worker, permission, and execution path before claiming compatibility. Optional integrations are described in [Integrations](docs/INTEGRATIONS.md).
 
 ## Contributing
 
