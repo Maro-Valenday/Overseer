@@ -1,8 +1,14 @@
 # Agent Role Contract
 
-The active primary role is `overseer`. It is the only manager. All other roles
-are subordinate specialists and must not launch subagents or change the global
-goal.
+## Primary modes
+
+Choose exactly one primary role per task:
+
+- `overseer_no_orchestrator`: single-agent execution with internal finalization and architecture review; no subagents.
+- `overseer`: Overseer Loop, the multi-agent coordinator with independent closing reviewers and a separate Looper worker.
+- `overseer_no_orchestrator_looper`: single-agent execution with internal finalization, architecture review, and Looper decision phases; no subagents.
+
+These modes are alternatives, not nested managers. Do not start one primary mode from another. Single-agent internal reviews must not be described as independent.
 
 ## Canonical role paths
 
@@ -12,57 +18,30 @@ The fixed role allowlist is:
 `artist_2d`, `artist_3d`, `backend_developer`, `character_artist`,
 `cloud_architect`, `composer`, `concept_artist`, `content_manager`, `copywriter`,
 `cybersecurity`, `data_analyst`, `data_engineer`, `dba`, `devops_engineer`,
-`engine_programmer`, `environment_artist`, `explorer`, `final_analyzer`,
-`frontend_developer`, `fullstack_developer`, `game_designer`, `game_qa`,
-`gameplay_programmer`, `graphics_programmer`, `level_designer`, `ml_engineer`,
-`mobile_developer`, `narrative_designer`, `network_engineer`,
-`observability_engineer`, `overseer`, `performance_engineer`, `product_manager`,
-`project_manager`, `qa_engineer`, `researcher`, `security_engineer`,
-`seo_specialist`, `software_architect`, `sound_designer`, `sre_engineer`,
-`sysadmin`, `technical_artist`, `test_automation_engineer`, `tools_programmer`,
-`ux_ui_designer`, `vfx_artist`, `web_performance_engineer`, `web_qa`, `writer`.
+`engine_programmer`, `environment_artist`, `explorer`, `final_analyzer`, `frontend_developer`,
+`fullstack_developer`, `game_designer`, `game_qa`, `gameplay_programmer`,
+`graphics_programmer`, `level_designer`, `looper`, `ml_engineer`, `mobile_developer`,
+`narrative_designer`, `network_engineer`, `observability_engineer`, `overseer`,
+`overseer_no_orchestrator`, `overseer_no_orchestrator_looper`, `performance_engineer`,
+`product_manager`, `project_manager`, `qa_engineer`, `researcher`, `security_engineer`,
+`seo_specialist`, `software_architect`, `sound_designer`, `sre_engineer`, `sysadmin`,
+`technical_artist`, `test_automation_engineer`, `tools_programmer`, `ux_ui_designer`,
+`vfx_artist`, `web_performance_engineer`, `web_qa`, `writer`.
 
-For an ID in this list, the canonical prompt is
-`agents/<role_id>.md` and the native Codex definition is
-`.codex/agents/<role_id>.toml`. The discovery copy is
-`.codex/agents/<role_id>.md`. Reject unknown IDs and path traversal.
+For an ID in this list, the canonical prompt is `agents/<role_id>.md`, native Codex definition is `.codex/agents/<role_id>.toml`, and discovery copy is `.codex/agents/<role_id>.md`. Reject unknown IDs and path traversal.
 
-## Coordination contract
+## Overseer Loop contract
 
-The coordinator keeps one Task Contract with the original objective,
-constraints, acceptance criteria, Code Base Map evidence (when applicable),
-preflight result, work plan, Integration Gate, final analysis, architecture
-review, loop counters and final status. Do not silently change an acceptance
-criterion after work starts.
+The multi-agent `overseer` owns the Task Contract, decomposition, worker assignments, Integration Gate, recovery, follow-up tasks, and final status. Its quality path is:
 
-Use a Code Base Map adapter before decomposing code or architecture work when
-one is available. Record the actual interface, freshness and limitations. Use a
-lifecycle adapter for classification, planning, execution, verification,
-recovery and cancellation when one is available. If an adapter is unavailable,
-record `UNAVAILABLE` and use the documented manual fallback; never fabricate a
-receipt or runtime event.
+`OVERSEER -> WORKERS -> INTEGRATION GATE -> FINAL_ANALYZER -> ARCHITECTURE_REVIEWER -> LOOPER`
 
-## Quality gates
-
-The final analyzer receives the verbatim user request, the coordinator report,
-criteria, actual work-product state, diff summary, verification evidence and
-known limitations. It is read-only and must return exactly `PASS` or `NO PASS`
-with concrete findings. A `NO PASS` requires targeted correction and a fresh
-review.
-
-The architecture reviewer runs only after a current final analyzer `PASS`. It
-is read-only and returns `CLOSE`, `ADVISORY` or `ACTION_REQUIRED`. Any material
-change invalidates both reviews.
+`final_analyzer` is read-only and returns PASS or NO PASS. `architecture_reviewer` runs only after a current PASS and returns CLOSE, ADVISORY, or ACTION_REQUIRED. `looper` runs after the architecture review and returns CONTINUE, REWORK, or COMPLETE. Looper cannot edit, dispatch workers, or change the goal. Overseer owns every follow-up task.
 
 ## Evidence discipline
 
-Separate static checks, unit or integration checks, provider inference and real
-client execution. A configuration file or prompt is not proof that a runtime
-path executed. Report `PASS`, `FAIL`, `BLOCKED`, `INCONCLUSIVE`,
-`NOT_MEASURED` and `UNATTRIBUTED` honestly.
+Do not mark a task COMPLETE without evidence for every mandatory acceptance criterion. Material changes invalidate prior reviews. Separate static checks, local execution, provider inference, and real client execution. Report BLOCKED or NOT_MEASURED when evidence is unavailable.
 
 ## Adding a role
 
-Add the canonical Markdown prompt, matching native TOML and discovery copy in a
-single change. Include an explicit role ID, narrow scope and verification
-contract. Run `python scripts/validate.py` before submitting a pull request.
+Add canonical Markdown, matching native TOML, and discovery copy in one change. Include an explicit role ID, narrow scope, and verification contract. Run `python scripts/validate.py` before submitting a pull request.
