@@ -1,5 +1,6 @@
-﻿task:
+task:
   id: "example-001"
+  execution_mode: "overseer" # overseer | overseer_no_orchestrator | overseer_no_orchestrator_looper
   objective: "Add a bounded feature to a project"
   constraints:
     - "Preserve existing behavior"
@@ -20,7 +21,7 @@
     findings: []
   work_plan:
     - id: WP-01
-      owner: "worker_role"
+      owner: "worker_role" # In single-agent modes, owner is "overseer"
       dependencies: []
       scope: "src/feature"
       status: pending
@@ -34,9 +35,14 @@
   architecture_review:
     decision: pending
     findings: []
+  looper_review:
+    decision: pending
+    next_task: none
+    findings: []
   loop_guard:
     repair_rounds_used: 0
     final_analyzer_calls: 0
     architecture_review_calls: 0
+    looper_cycles: 0
     full_suite_runs: 0
   final_status: in_progress

@@ -1,66 +1,42 @@
 # Overseer Repository Guide
 
-Overseer is a provider-neutral system for coordinating teams of AI agents. This
-repository contains role prompts, native Codex definitions, documentation and a
-static validation utility. It does not require a hosted service, a database or
-an application specific integration.
+Overseer is a provider-neutral set of agent instructions, Codex role definitions, documentation, examples, and a static validation utility. It does not require a hosted service, a database, or an application-specific integration, and it does not ship an executable runner or hidden dispatcher.
 
-## Operating model
+## Execution modes
 
-The `overseer` role is the only manager. It receives the user's request,
-classifies it, builds one Task Contract, decomposes independent work, assigns
-existing roles and owns integration. Worker agents execute only their assigned
-scope. They do not create other agents or change the goal.
+Select exactly one primary role for each task:
 
-The required quality path is:
+- `overseer_no_orchestrator`: one agent performs implementation, verification, finalization, and architecture review; it does not launch workers or reviewers.
+- `overseer` (Overseer Loop): the multi-agent coordinator. It coordinates specialist workers, runs the Integration Gate, invokes independent `final_analyzer` and `architecture_reviewer` roles, then invokes read-only `looper`.
+- `overseer_no_orchestrator_looper`: one agent performs all work and runs finalization, architecture review, and Looper decisions internally; it does not launch other agents.
 
-`OVERSEER -> WORKERS -> INTEGRATION GATE -> FINAL_ANALYZER -> ARCHITECTURE_REVIEWER`
+These modes are alternatives, not nested managers. Do not start multiple primary modes for the same task. The single-agent modes must disclose that their internal reviews are self-reviews, not independent approvals.
 
-`final_analyzer` is an independent, read-only acceptance gate and returns
-`PASS` or `NO PASS`. `architecture_reviewer` is an independent, read-only
-closure gate called only after a current `PASS`; it returns `CLOSE`, `ADVISORY`
-or `ACTION_REQUIRED`.
+## Overseer Loop operating model
+
+The `overseer` role is the only manager in multi-agent mode. It receives the user's request, preserves one Task Contract, classifies scope and risk, decomposes independent work, assigns bounded roles, tracks dependencies and failures, and owns integration and final status.
+
+The closing path is:
+
+`OVERSEER -> WORKERS -> INTEGRATION GATE -> FINAL_ANALYZER -> ARCHITECTURE_REVIEWER -> LOOPER`
+
+`final_analyzer` independently compares the original request, Overseer report, and actual work product and returns `PASS` or `NO PASS`. `architecture_reviewer` runs only after a current PASS and returns `CLOSE`, `ADVISORY`, or `ACTION_REQUIRED`. `looper` then compares the original request, the Overseer report, current final-analysis evidence, and the architecture-review report. It returns `CONTINUE`, `REWORK`, or `COMPLETE`. Looper is read-only; Overseer owns all follow-up work.
 
 ## Repository rules
 
-- Keep the canonical Markdown role in `agents/<role_id>.md` and its native
-  definition in `.codex/agents/<role_id>.toml` synchronized.
-- Keep `.codex/agents/<role_id>.md` as the discovery copy of the canonical
-  prompt. The validator checks all three representations.
-- Use only the role IDs listed in `agents/AGENTS.md`.
-- Assign every worker a precise objective, context, file scope, constraints,
-  acceptance criteria, verification method and expected deliverable.
-- Keep mutable file ownership disjoint. Preserve user changes and avoid
-  destructive Git operations.
-- Treat static inspection, local checks, provider inference and real client
-  execution as separate evidence levels. Do not claim runtime support from a
-  prompt or configuration file alone.
-- Do not store credentials, private paths or generated local configuration in
-  this repository.
+- Keep canonical Markdown in `agents/<role_id>.md`, native definitions in `.codex/agents/<role_id>.toml`, and discovery copies in `.codex/agents/<role_id>.md` synchronized.
+- Use only role IDs listed in `agents/AGENTS.md`.
+- Give every worker a precise objective, context, file scope, constraints, acceptance criteria, verification method, and deliverable.
+- Keep mutable file ownership disjoint. Preserve user changes and avoid destructive Git operations.
+- Separate static inspection, local checks, provider inference, and real client execution. Never claim runtime support from a prompt or config alone.
+- Do not store credentials, private paths, or generated local configuration in this repository.
 
 ## Optional adapters
 
-The core process can use adapters for memory, code mapping, lifecycle state,
-worker execution and notifications. Each adapter is optional and must have an
-explicit contract, a failure state and a provider-neutral implementation
-boundary. The system remains usable with a simple in-process task record and
-manual worker invocation.
+The core process can use optional adapters for project mapping, lifecycle state, worker execution, memory, evidence storage, and notifications. Each adapter must have an explicit input/output contract, failure state, and provider-neutral boundary. The system remains usable with manual worker invocation and an in-context Task Contract. Never fabricate a receipt, child identity, or runtime event when an adapter is unavailable.
 
 ## Verification and loop guard
 
-Before a task is closed, the coordinator records the Task Contract, checks the
-combined result in the Integration Gate and obtains fresh independent reviews.
-The default finite budgets are two repair rounds, three final analyzer calls,
-three architecture reviews and two full test-suite runs. A repeated unchanged
-failure is escalated or marked `BLOCKED`; it is never hidden by creating a new
-task identity.
+All modes preserve the original request and acceptance criteria, require evidence, and invalidate stale reviews after material changes. Default multi-agent budgets are two repair rounds, three final-analyzer calls, three architecture reviews, three Looper work cycles, and two full-suite runs. Single-agent profiles use the limits documented in their prompts. Repeated unchanged failures are escalated or marked `BLOCKED`, never hidden by creating a new task identity.
 
-Run the repository validator from the project root:
-
-```text
-python scripts/validate.py
-```
-
-The validator checks role parity, TOML syntax, Markdown links, required public
-files and prohibited private or provider-specific coupling. Runtime loading by
-a particular client still requires a real client check.
+Run `python scripts/validate.py` from the project root. Static validation checks role parity, TOML syntax, Markdown links, required documentation, and mode-contract markers; it does not prove runtime loading by a particular client.
